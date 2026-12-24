@@ -29,4 +29,160 @@ function openDebt(){openModal('Cadastrar dívida ou acordo',`<form id="debtForm"
 function payDebt(id){let d=data.debts.find(x=>x.id===id);if(!d)return;let val=prompt('Quanto foi pago agora? Valor em reais:', '');if(val===null)return;let n=Number(val.replace(',','.'));if(!n||n<=0||n>d.total-d.paid){toast('Informe um valor válido até o saldo restante.');return}d.paid+=n;save();toast('Pagamento registrado.')}function deleteDebt(id){if(confirm('Excluir esta dívida?')){data.debts=data.debts.filter(d=>d.id!==id);save()}}
 function download(name,blob){let a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function exportBackup(){download('meu-controle-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));toast('Backup exportado.')}function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.transactions)||!Array.isArray(d.debts))throw 0;if(confirm('Importar backup e substituir os dados atuais?')){data=d;save();toast('Backup importado.')}}catch{alert('Arquivo de backup inválido.')}e.target.value=''};r.readAsText(f)}function exportCSV(){let rows=[['Data','Tipo','Descrição','Categoria','Valor','Status'],...data.transactions.map(t=>[t.date,t.type,t.title,t.category,t.amount,t.paid?'Pago':'Pendente'])];let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');download('movimentacoes.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}))}function clearAll(){if(confirm('Isso apagará todas as movimentações e dívidas deste aparelho. Tem certeza?')&&confirm('Confirmação final: apagar tudo?')){data={transactions:[],debts:[]};save();toast('Dados apagados.')}}
 initMonths();render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+(async function () {
+
+  const SUPABASE_URL = 'https://awewelimsvmstyuxufjx.supabase.co';
+
+  const SUPABASE_KEY = 'sb_publishable_2YYnx2M6Hz1BA2EalPKo2Q_w2slP9HN';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const style = document.createElement('style');
+
+  style.textContent = `
+
+    #login-screen {
+
+      position: fixed; inset: 0; z-index: 99999;
+
+      background: #10251f; color: white;
+
+      display: flex; align-items: center; justify-content: center;
+
+      padding: 24px; font-family: Arial, sans-serif;
+
+    }
+
+    #login-screen .login-box {
+
+      width: 100%; max-width: 380px; text-align: center;
+
+    }
+
+    #login-screen h1 { font-size: 28px; margin-bottom: 10px; }
+
+    #login-screen p { color: #c5d4cd; margin-bottom: 28px; }
+
+    #login-screen button {
+
+      width: 100%; padding: 16px; border: 0;
+
+      border-radius: 12px; background: #fff;
+
+      color: #10251f; font-size: 16px; font-weight: bold;
+
+    }
+
+    #login-screen .message { margin-top: 18px; font-size: 14px; }
+
+    #logout-control {
+
+      position: fixed; top: 10px; right: 10px;
+
+      z-index: 99998; padding: 9px 12px;
+
+      border: 0; border-radius: 9px;
+
+      background: #10251f; color: white;
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  const screen = document.createElement('div');
+
+  screen.id = 'login-screen';
+
+  screen.innerHTML = `
+
+    <div class="login-box">
+
+      <h1>Meu Controle</h1>
+
+      <p>Entre com sua conta Google para acessar seu controle financeiro.</p>
+
+      <button id="google-login">Continuar com Google</button>
+
+      <div class="message" id="login-message"></div>
+
+    </div>
+
+  `;
+
+  document.body.appendChild(screen);
+
+  const app = document.querySelector('.app');
+
+  const tabs = document.querySelector('.tabs');
+
+  const logout = document.createElement('button');
+
+  logout.id = 'logout-control';
+
+  logout.textContent = 'Sair';
+
+  logout.style.display = 'none';
+
+  document.body.appendChild(logout);
+
+  function showApp(session) {
+
+    screen.style.display = session ? 'none' : 'flex';
+
+    if (app) app.style.display = session ? '' : 'none';
+
+    if (tabs) tabs.style.display = session ? '' : 'none';
+
+    logout.style.display = session ? 'block' : 'none';
+
+  }
+
+  document.getElementById('google-login').onclick = async function () {
+
+    const message = document.getElementById('login-message');
+
+    message.textContent = 'Conectando ao Google...';
+
+    const { error } = await db.auth.signInWithOAuth({
+
+      provider: 'google',
+
+      options: {
+
+        redirectTo: window.location.origin + window.location.pathname
+
+      }
+
+    });
+
+    if (error) message.textContent = 'Erro: ' + error.message;
+
+  };
+
+  logout.onclick = async function () {
+
+    await db.auth.signOut();
+
+  };
+
+  const { data } = await db.auth.getSession();
+
+  showApp(data.session);
+
+  db.auth.onAuthStateChange(function (_event, session) {
+
+    showApp(session);
+
+  });
+
+})();
+
+</script>
+</body></html>
