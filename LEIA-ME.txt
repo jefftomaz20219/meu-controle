@@ -1,0 +1,15 @@
+MEU CONTROLE FINANCEIRO — MVP 1.0
+
+Conteúdo:
+- index.html: aplicativo
+- manifest.webmanifest: configuração PWA
+- sw.js: cache offline
+- icon.svg: ícone
+
+Como testar:
+Abra index.html em um navegador moderno. Para instalar como PWA no iPhone/Android, os arquivos precisam estar hospedados em um endereço HTTPS. É possível usar hospedagem estática gratuita, por exemplo GitHub Pages.
+
+Privacidade e limites:
+Os dados ficam no armazenamento local do navegador (localStorage). Não há login, sincronização, integração bancária ou armazenamento em nuvem. Se limpar os dados do navegador, trocar de aparelho ou reinstalar, os registros podem ser perdidos. Use Exportar backup regularmente e guarde o arquivo em local seguro.
+
+Este é um MVP inicial, não um serviço financeiro regulado. Confira valores e vencimentos com seus comprovantes e contratos.
